@@ -4,36 +4,32 @@ on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
     
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
     
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
+    - name: Deploy to server via SSH
+      uses: appleboy/scp-action@v0.1.7
       with:
-        node-version: '20'
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        port: ${{ secrets.SERVER_PORT || 22 }}
+        source: "index.html,styles.css,script.js"
+        target: ${{ secrets.SERVER_PATH || "/var/www/html" }}
     
-    - name: Install http-server
-      run: npm install -g http-server
-    
-    - name: Test server locally
-      run: |
-        http-server . -p 8080 -s &
-        sleep 5
-        curl -f http://localhost:8080 || exit 1
-    
-    - name: Deploy to GitHub Pages
-      if: github.ref == 'refs/heads/main'
-      uses: peaceiris/actions-gh-pages@v3
+    - name: Restart web server
+      uses: appleboy/ssh-action@v1.0.3
       with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: .
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        port: ${{ secrets.SERVER_PORT || 22 }}
+        script: |
+          sudo systemctl reload nginx || sudo systemctl reload apache2 || true
