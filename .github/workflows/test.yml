@@ -1,0 +1,33 @@
+name: Test Server
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    
+    - name: Install dependencies
+      run: npm install -g http-server
+    
+    - name: Start server
+      run: |
+        http-server . -p 8080 -s &
+        echo "Server started on http://localhost:8080"
+        sleep 2
+    
+    - name: Test website
+      run: |
+        curl -f http://localhost:8080/index.html || exit 1
+        echo "Website is accessible"
